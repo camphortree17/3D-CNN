@@ -1,0 +1,79 @@
+seed: 42
+device: npu:1
+
+paths:
+  train_csv: /home/hmq/PVMMOE/datasets/SIRTA/processed/train_processed_1min.csv
+  val_csv: /home/hmq/PVMMOE/datasets/SIRTA/processed/val_processed_1min.csv
+  model_dir: ./checkpoints/sirta
+  result_dir: ./results/sirta
+  log_dir: ./logs
+
+data:
+  timestamp_col: timestamp
+  image_path_col: image_path
+  target_col: target_Global_Solar_Flux_15min
+
+  # 两种模式都兼容：
+  # 1) 15min / 15min / 1min  -> history_minutes=15,  sampling_interval_minutes=1
+  # 2) 120min / 15min / 5min -> history_minutes=120, sampling_interval_minutes=5
+  history_minutes: 15
+  forecast_horizon_minutes: 15
+  sampling_interval_minutes: 1
+
+  image_height: 64
+  image_width: 64
+  normalize_images: false
+  keep_all_missing_windows: true
+  drop_windows_with_missing_images: true
+  # 多 worker 下图片缓存不共享，默认关闭更稳；若 num_workers=0 可再考虑打开
+  cache_images_in_memory: false
+  image_cache_size: 0
+
+model:
+  in_channels: 3
+  input_height: 64
+  input_width: 64
+  num_filters: 32
+  kernel_size: 3
+  pool_size: 2
+  pool_stride: 2
+  dense_size: 256
+  out_features: 512
+  dropout: 0.2
+  activation: relu
+  decoder_hidden_dims: [256, 64]
+
+training:
+  batch_size: 64
+  val_batch_size: 4
+  epochs: 50
+  optimizer: adamw
+  lr: 0.001
+  weight_decay: 0.0001
+  scheduler: cosine
+  min_lr: 0.000001
+
+  # NPU 上用 mse 更稳，避免 HuberLoss 回退 CPU
+  loss: mse
+  huber_delta: 1.0
+
+  target_normalization: standard
+  early_stopping_patience: 10
+  clip_grad_norm: 1.0
+
+  # 当前日志显示 data_time 明显大于 compute_time，先降低 worker 数并关闭 shuffle 来减少随机小文件读取抖动
+  num_workers: 4
+  prefetch_factor: 2
+  train_shuffle: true
+  pin_memory: false
+
+  enable_amp: true
+  profile_sync_timing: true
+  print_freq: 10
+
+save:
+  best_checkpoint_name: checkpoint_best.pth
+  last_checkpoint_name: checkpoint_last.pth
+  train_history_name: train_history.csv
+  summary_name: train_summary.json
+  best_val_metrics_name: best_val_metrics.json

@@ -1,0 +1,48 @@
+device: npu:2
+paths:
+  test_csv: /home/hmq/PVMMOE/datasets/SIRTA/processed/test_processed_1min.csv
+  val_csv: /home/hmq/PVMMOE/datasets/SIRTA/processed/val_processed_1min.csv
+  checkpoint_path: /home/hmq/zyq/CDAEncoder/checkpoints/sirta/checkpoint_best.pth
+  result_dir: ./results/sirta
+  log_dir: ./results/sirta
+data:
+  timestamp_col: timestamp
+  image_path_col: image_path
+  target_col: target_Global_Solar_Flux_15min
+  history_minutes: 15
+  forecast_horizon_minutes: 15
+  sampling_interval_minutes: 1
+  image_height: 64
+  image_width: 64
+  normalize_images: false
+  keep_all_missing_windows: true
+  drop_windows_with_missing_images: true
+  test_csv: /home/hmq/lxh/PVMMOE/datasets/NIPS/Folmos/5min/test_data.csv
+model:
+  in_channels: 3
+  input_height: 64
+  input_width: 64
+  num_filters: 32
+  kernel_size: 3
+  pool_size: 2
+  pool_stride: 2
+  dense_size: 256
+  out_features: 512
+  dropout: 0.2
+  activation: relu
+  decoder_hidden_dims:
+  - 256
+  - 64
+evaluation:
+  batch_size: 64
+  num_workers: 2
+  prefetch_factor: 2
+  pin_memory: false
+  enable_amp: true
+  save_predictions: true
+  predictions_name: test_predictions.csv
+  metrics_name: test_metrics.json
+  plot_predictions: true
+  plot_name: test_prediction_curve.png
+  plot_x_axis: target_timestamp
+  max_plot_points: 0
